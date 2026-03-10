@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>人生剩余时间计算器</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@300;400;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --card: #1a1a28;
+    --accent: #e8c97a;
+    --accent2: #c97a9e;
+    --accent3: #7ac9e8;
+    --text: #f0ede8;
+    --text-dim: #9090a0;
+    --border: rgba(232,201,122,0.15);
+    --glow: rgba(232,201,122,0.08);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Serif SC', serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  /* 星空背景 */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse at 20% 20%, rgba(201,122,158,0.06) 0%, transparent 50%),
+      radial-gradient(ellipse at 80% 80%, rgba(122,201,232,0.06) 0%, transparent 50%),
+      radial-gradient(ellipse at 50% 50%, rgba(232,201,122,0.04) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* 粒子 */
+  .stars {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .star {
+    position: absolute;
+    border-radius: 50%;
+    background: #fff;
+    animation: twinkle var(--d, 3s) ease-in-out infinite;
+    animation-delay: var(--delay, 0s);
+    opacity: 0;
+  }
+  @keyframes twinkle {
+    0%, 100% { opacity: 0; transform: scale(0.5); }
+    50% { opacity: var(--op, 0.6); transform: scale(1); }
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 40px 20px 80px;
+  }
+
+  /* 顶部标题 */
+  .header {
+    text-align: center;
+    margin-bottom: 48px;
+  }
+
+  .header .eyebrow {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.2s forwards;
+  }
+
+  .header h1 {
+    font-size: clamp(26px, 7vw, 36px);
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: 0.05em;
+    background: linear-gradient(135deg, var(--accent) 0%, #fff 50%, var(--accent2) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.4s forwards;
+  }
+
+  .header .subtitle {
+    margin-top: 14px;
+    font-size: 14px;
+    color: var(--text-dim);
+    line-height: 1.8;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.6s forwards;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* 沙漏装饰 */
+  .hourglass-wrap {
+    text-align: center;
+    margin-bottom: 32px;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.5s forwards;
+  }
+
+  .hourglass {
+    display: inline-block;
+    font-size: 52px;
+    animation: flip 4s ease-in-out infinite;
+    filter: drop-shadow(0 0 20px rgba(232,201,122,0.4));
+  }
+
+  @keyframes flip {
+    0%, 45% { transform: rotate(0deg); }
+    50%, 95% { transform: rotate(180deg); }
+    100% { transform: rotate(360deg); }
+  }
+
+  /* 输入卡片 */
+  .input-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 28px 24px;
+    margin-bottom: 20px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.05);
+    opacity: 0;
+    animation: fadeUp 0.8s 0.8s forwards;
+  }
+
+  .input-group {
+    margin-bottom: 24px;
+  }
+  .input-group:last-child { margin-bottom: 0; }
+
+  .input-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    letter-spacing: 0.15em;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .input-label .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+  }
+
+  .slider-wrap {
+    position: relative;
+  }
+
+  .val-display {
+    font-family: 'Space Mono', monospace;
+    font-size: 42px;
+    font-weight: 700;
+    color: var(--accent);
+    line-height: 1;
+    margin-bottom: 12px;
+    text-shadow: 0 0 30px rgba(232,201,122,0.3);
+    transition: all 0.2s;
+  }
+  .val-display span {
+    font-size: 16px;
+    color: var(--text-dim);
+    margin-left: 4px;
+    font-weight: 400;
+  }
+
+  input[type=range] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--surface);
+    outline: none;
+    cursor: pointer;
+    position: relative;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 12px rgba(232,201,122,0.6), 0 2px 8px rgba(0,0,0,0.4);
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  input[type=range]::-webkit-slider-thumb:active {
+    transform: scale(1.2);
+    box-shadow: 0 0 20px rgba(232,201,122,0.8), 0 2px 12px rgba(0,0,0,0.4);
+  }
+
+  .range-labels {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 8px;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+
+  /* 计算按钮 */
+  .calc-btn {
+    width: 100%;
+    padding: 18px;
+    background: linear-gradient(135deg, #c9a840, #e8c97a, #c9a840);
+    background-size: 200% 200%;
+    border: none;
+    border-radius: 14px;
+    font-family: 'Noto Serif SC', serif;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: #0a0a0f;
+    cursor: pointer;
+    transition: all 0.3s;
+    box-shadow: 0 8px 32px rgba(232,201,122,0.3), 0 2px 8px rgba(0,0,0,0.2);
+    animation: shimmer 3s ease-in-out infinite, fadeUp 0.8s 1s forwards;
+    opacity: 0;
+    margin-bottom: 20px;
+  }
+  @keyframes shimmer {
+    0%, 100% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+  }
+  .calc-btn:active {
+    transform: scale(0.97);
+    box-shadow: 0 4px 16px rgba(232,201,122,0.2);
+  }
+
+  /* 结果区域 */
+  .results {
+    display: none;
+    animation: revealResult 0.6s ease forwards;
+  }
+  .results.show { display: block; }
+
+  @keyframes revealResult {
+    from { opacity: 0; transform: translateY(30px) scale(0.95); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  /* 大数字展示 */
+  .big-stat {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 28px 24px;
+    margin-bottom: 16px;
+    text-align: center;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.05);
+    position: relative;
+    overflow: hidden;
+  }
+  .big-stat::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at 50% 0%, rgba(232,201,122,0.08), transparent 60%);
+    pointer-events: none;
+  }
+
+  .big-stat .label {
+    font-size: 12px;
+    letter-spacing: 0.2em;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .big-stat .number {
+    font-family: 'Space Mono', monospace;
+    font-size: clamp(42px, 12vw, 62px);
+    font-weight: 700;
+    line-height: 1;
+    color: var(--accent);
+    text-shadow: 0 0 40px rgba(232,201,122,0.4);
+    letter-spacing: -2px;
+  }
+  .big-stat .unit {
+    font-size: 18px;
+    color: var(--text-dim);
+    margin-top: 4px;
+    letter-spacing: 0.1em;
+  }
+
+  /* 三列统计 */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .stat-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px 12px;
+    text-align: center;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .stat-box:active { transform: scale(0.97); }
+  .stat-box::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--c, var(--accent));
+    border-radius: 2px 2px 0 0;
+  }
+  .stat-box:nth-child(1) { --c: var(--accent); }
+  .stat-box:nth-child(2) { --c: var(--accent2); }
+  .stat-box:nth-child(3) { --c: var(--accent3); }
+
+  .stat-box .s-label {
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .stat-box .s-num {
+    font-family: 'Space Mono', monospace;
+    font-size: clamp(18px, 5vw, 24px);
+    font-weight: 700;
+    color: var(--c, var(--accent));
+    line-height: 1;
+    text-shadow: 0 0 20px var(--c, rgba(232,201,122,0.4));
+  }
+  .stat-box .s-unit {
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-top: 4px;
+  }
+
+  /* 生命进度条 */
+  .progress-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 24px;
+    margin-bottom: 16px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+  }
+  .progress-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+    font-size: 13px;
+  }
+  .progress-title .pt-label { color: var(--text-dim); letter-spacing: 0.1em; }
+  .progress-title .pt-pct {
+    font-family: 'Space Mono', monospace;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  .progress-bar {
+    height: 10px;
+    background: var(--surface);
+    border-radius: 5px;
+    overflow: hidden;
+    position: relative;
+  }
+  .progress-fill {
+    height: 100%;
+    border-radius: 5px;
+    background: linear-gradient(90deg, var(--accent2), var(--accent), var(--accent3));
+    background-size: 200% 100%;
+    animation: flowGradient 3s linear infinite;
+    transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  @keyframes flowGradient {
+    0% { background-position: 0% 50%; }
+    100% { background-position: 200% 50%; }
+  }
+
+  .progress-desc {
+    margin-top: 12px;
+    font-size: 13px;
+    color: var(--text-dim);
+    line-height: 1.7;
+  }
+  .progress-desc strong {
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  /* 每日时间价值 */
+  .value-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 24px;
+    margin-bottom: 16px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+  }
+  .value-title {
+    font-size: 12px;
+    letter-spacing: 0.15em;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  .value-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+  }
+  .value-row:last-child { border-bottom: none; }
+  .value-row .v-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    color: var(--text);
+  }
+  .value-row .v-icon { font-size: 18px; }
+  .value-row .v-right {
+    font-family: 'Space Mono', monospace;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  /* 警醒语 */
+  .quote-card {
+    background: linear-gradient(135deg, rgba(232,201,122,0.08), rgba(201,122,158,0.06));
+    border: 1px solid rgba(232,201,122,0.2);
+    border-radius: 20px;
+    padding: 24px;
+    margin-bottom: 16px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .quote-card::before {
+    content: '"';
+    position: absolute;
+    top: -20px; left: 16px;
+    font-size: 120px;
+    color: rgba(232,201,122,0.06);
+    font-family: serif;
+    line-height: 1;
+    pointer-events: none;
+  }
+  .quote-text {
+    font-size: 15px;
+    line-height: 1.9;
+    color: var(--text);
+    font-weight: 300;
+    position: relative;
+  }
+  .quote-text em {
+    color: var(--accent);
+    font-style: normal;
+    font-weight: 700;
+  }
+
+  /* 像素生命格 */
+  .pixels-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 24px;
+    margin-bottom: 16px;
+  }
+  .pixels-title {
+    font-size: 12px;
+    letter-spacing: 0.15em;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+  .pixels-subtitle {
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-bottom: 16px;
+    opacity: 0.7;
+  }
+  .pixels-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px;
+  }
+  .pixel {
+    width: 10px; height: 10px;
+    border-radius: 2px;
+    transition: all 0.3s;
+  }
+  .pixel.used { background: rgba(232,201,122,0.2); }
+  .pixel.left { background: var(--accent); box-shadow: 0 0 4px rgba(232,201,122,0.4); }
+  .pixel.current {
+    background: #fff;
+    animation: pulse 1.5s ease-in-out infinite;
+    box-shadow: 0 0 8px rgba(255,255,255,0.8);
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.6; transform: scale(0.85); }
+  }
+  .pixels-legend {
+    display: flex;
+    gap: 16px;
+    margin-top: 12px;
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+  .legend-item { display: flex; align-items: center; gap: 6px; }
+  .legend-dot {
+    width: 10px; height: 10px;
+    border-radius: 2px;
+  }
+
+  /* 分享区 */
+  .share-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 24px;
+    text-align: center;
+  }
+  .share-title {
+    font-size: 14px;
+    color: var(--text-dim);
+    margin-bottom: 16px;
+    letter-spacing: 0.05em;
+  }
+  .share-buttons {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+  }
+  .share-btn {
+    flex: 1;
+    padding: 14px 8px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-family: 'Noto Serif SC', serif;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .share-btn:hover, .share-btn:active {
+    background: var(--glow);
+    border-color: var(--accent);
+    color: var(--accent);
+    transform: translateY(-2px);
+  }
+
+  /* 底部 */
+  .footer {
+    margin-top: 40px;
+    text-align: center;
+    font-size: 12px;
+    color: rgba(255,255,255,0.2);
+    letter-spacing: 0.1em;
+  }
+
+  /* 数字滚动动画 */
+  .count-up {
+    display: inline-block;
+    transition: all 0.3s;
+  }
+
+  /* 提示条 */
+  .tip-bar {
+    background: rgba(232,201,122,0.08);
+    border: 1px solid rgba(232,201,122,0.15);
+    border-radius: 10px;
+    padding: 12px 16px;
+    margin-bottom: 20px;
+    font-size: 13px;
+    color: var(--text-dim);
+    text-align: center;
+    opacity: 0;
+    animation: fadeUp 0.8s 1.1s forwards;
+  }
+
+  /* 响应式 */
+  @media (min-width: 600px) {
+    .container { padding: 60px 40px 80px; }
+    .header h1 { font-size: 42px; }
+    .big-stat .number { font-size: 72px; }
+  }
+
+  /* copy toast */
+  .toast {
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--accent);
+    color: #0a0a0f;
+    padding: 12px 24px;
+    border-radius: 30px;
+    font-size: 14px;
+    font-weight: 700;
+    opacity: 0;
+    transition: all 0.3s;
+    z-index: 100;
+    white-space: nowrap;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+</style>
+</head>
+<body>
+
+<!-- 星空 -->
+<div class="stars" id="stars"></div>
+
+<div class="container">
+  <!-- 顶部标题 -->
+  <div class="header">
+    <div class="eyebrow">Life Remaining Calculator</div>
+    <h1>人生剩余时间<br>计算器</h1>
+    <p class="subtitle">你还剩下多少时间？<br>每一天，都是无法倒流的珍贵。</p>
+  </div>
+
+  <!-- 沙漏 -->
+  <div class="hourglass-wrap">
+    <div class="hourglass">⏳</div>
+  </div>
+
+  <!-- 输入卡片 -->
+  <div class="input-card">
+    <div class="input-group">
+      <div class="input-label">
+        <div class="dot"></div>
+        你现在的年龄
+      </div>
+      <div class="val-display" id="ageDisplay">25 <span>岁</span></div>
+      <div class="slider-wrap">
+        <input type="range" id="ageSlider" min="1" max="100" value="25" oninput="updateAge(this.value)">
+        <div class="range-labels"><span>1岁</span><span>100岁</span></div>
+      </div>
+    </div>
+
+    <div class="input-group">
+      <div class="input-label">
+        <div class="dot" style="background:var(--accent3);box-shadow:0 0 8px var(--accent3)"></div>
+        预期寿命
+      </div>
+      <div class="val-display" id="lifeDisplay" style="color:var(--accent3)">80 <span>岁</span></div>
+      <div class="slider-wrap">
+        <input type="range" id="lifeSlider" min="60" max="120" value="80"
+          oninput="updateLife(this.value)"
+          style="--thumb:var(--accent3)">
+        <div class="range-labels"><span>60岁</span><span>120岁</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tip-bar">🌍 全球平均寿命约72岁，中国约78岁，日本约84岁</div>
+
+  <button class="calc-btn" onclick="calculate()">⏱ 计算我的剩余时间</button>
+
+  <!-- 结果区域 -->
+  <div class="results" id="results">
+
+    <!-- 剩余天数大显示 -->
+    <div class="big-stat">
+      <div class="label">📅 剩余天数</div>
+      <div class="number" id="rDays">0</div>
+      <div class="unit">天</div>
+    </div>
+
+    <!-- 三列小数字 -->
+    <div class="stats-grid">
+      <div class="stat-box">
+        <div class="s-label">⏰ 小时</div>
+        <div class="s-num" id="rHours">0</div>
+        <div class="s-unit">小时</div>
+      </div>
+      <div class="stat-box">
+        <div class="s-label">📆 周数</div>
+        <div class="s-num" id="rWeeks">0</div>
+        <div class="s-unit">周</div>
+      </div>
+      <div class="stat-box">
+        <div class="s-label">🗓 月数</div>
+        <div class="s-num" id="rMonths">0</div>
+        <div class="s-unit">个月</div>
+      </div>
+    </div>
+
+    <!-- 生命进度条 -->
+    <div class="progress-card">
+      <div class="progress-title">
+        <span class="pt-label">生命进度</span>
+        <span class="pt-pct" id="pctText">0%</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" id="progressFill" style="width:0%"></div>
+      </div>
+      <div class="progress-desc" id="progressDesc"></div>
+    </div>
+
+    <!-- 时间价值换算 -->
+    <div class="value-card">
+      <div class="value-title">⚡ 时间维度拆解</div>
+      <div class="value-row">
+        <div class="v-left"><span class="v-icon">😴</span><span>剩余睡眠</span></div>
+        <div class="v-right" id="vSleep">—</div>
+      </div>
+      <div class="value-row">
+        <div class="v-left"><span class="v-icon">🌅</span><span>剩余清醒时间</span></div>
+        <div class="v-right" id="vAwake">—</div>
+      </div>
+      <div class="value-row">
+        <div class="v-left"><span class="v-icon">🔥</span><span>剩余黄金时段</span></div>
+        <div class="v-right" id="vGolden">—</div>
+      </div>
+      <div class="value-row">
+        <div class="v-left"><span class="v-icon">🌸</span><span>剩余春天</span></div>
+        <div class="v-right" id="vSpring">—</div>
+      </div>
+      <div class="value-row">
+        <div class="v-left"><span class="v-icon">🎄</span><span>剩余新年跨年</span></div>
+        <div class="v-right" id="vNewYear">—</div>
+      </div>
+      <div class="value-row">
+        <div class="v-left"><span class="v-icon">🌕</span><span>剩余中秋月圆</span></div>
+        <div class="v-right" id="vMoon">—</div>
+      </div>
+    </div>
+
+    <!-- 像素生命格 -->
+    <div class="pixels-card">
+      <div class="pixels-title">🟨 你的一生，每格 = 1年</div>
+      <div class="pixels-subtitle" id="pixelsDesc"></div>
+      <div class="pixels-grid" id="pixelsGrid"></div>
+      <div class="pixels-legend">
+        <div class="legend-item">
+          <div class="legend-dot" style="background:rgba(232,201,122,0.2)"></div>已过去
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:#fff"></div>此刻
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:var(--accent)"></div>剩余
+        </div>
+      </div>
+    </div>
+
+    <!-- 警醒语 -->
+    <div class="quote-card">
+      <div class="quote-text" id="quoteText"></div>
+    </div>
+
+    <!-- 分享 -->
+    <div class="share-card">
+      <div class="share-title">📣 觉得有触动？分享给身边的人</div>
+      <div class="share-buttons">
+        <button class="share-btn" onclick="copyResult()">📋 复制结果</button>
+        <button class="share-btn" onclick="recalc()">🔄 重新计算</button>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="footer">每一秒，都在流逝 · 珍惜当下</div>
+</div>
+
+<div class="toast" id="toast">✅ 已复制到剪贴板</div>
+
+<script>
+  // 生成星空
+  const starsEl = document.getElementById('stars');
+  for (let i = 0; i < 80; i++) {
+    const s = document.createElement('div');
+    s.className = 'star';
+    const size = Math.random() * 2.5 + 0.5;
+    s.style.cssText = `
+      width:${size}px; height:${size}px;
+      left:${Math.random()*100}%;
+      top:${Math.random()*100}%;
+      --d:${Math.random()*4+2}s;
+      --delay:${Math.random()*5}s;
+      --op:${Math.random()*0.5+0.2};
+    `;
+    starsEl.appendChild(s);
+  }
+
+  let currentAge = 25, currentLife = 80;
+
+  // 动态更新滑块轨道颜色
+  function updateSliderTrack(slider, color) {
+    const pct = (slider.value - slider.min) / (slider.max - slider.min) * 100;
+    slider.style.background = `linear-gradient(to right, ${color} ${pct}%, var(--surface) ${pct}%)`;
+  }
+
+  function updateAge(v) {
+    currentAge = parseInt(v);
+    document.getElementById('ageDisplay').innerHTML = `${v} <span>岁</span>`;
+    updateSliderTrack(document.getElementById('ageSlider'), 'var(--accent)');
+    if (document.getElementById('results').classList.contains('show')) calculate(true);
+  }
+
+  function updateLife(v) {
+    currentLife = parseInt(v);
+    document.getElementById('lifeDisplay').innerHTML = `${v} <span>岁</span>`;
+    updateSliderTrack(document.getElementById('lifeSlider'), 'var(--accent3)');
+    if (document.getElementById('results').classList.contains('show')) calculate(true);
+  }
+
+  // 初始化
+  updateSliderTrack(document.getElementById('ageSlider'), 'var(--accent)');
+  updateSliderTrack(document.getElementById('lifeSlider'), 'var(--accent3)');
+
+  function fmt(n) {
+    if (n >= 10000) return (n/10000).toFixed(1) + '万';
+    return n.toLocaleString('zh-CN');
+  }
+
+  function animateCount(el, target, duration = 1000) {
+    const start = performance.now();
+    const startVal = 0;
+    function step(now) {
+      const progress = Math.min((now - start) / duration, 1);
+      const ease = 1 - Math.pow(1 - progress, 3);
+      const val = Math.round(startVal + (target - startVal) * ease);
+      el.textContent = fmt(val);
+      if (progress < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+
+  function calculate(silent = false) {
+    const age = currentAge;
+    const life = currentLife;
+
+    if (age >= life) {
+      alert('年龄不能大于或等于预期寿命哦 🌸');
+      return;
+    }
+
+    const remaining = life - age;
+    const days = remaining * 365;
+    const weeks = Math.floor(days / 7);
+    const months = remaining * 12;
+    const hours = days * 24;
+
+    // 进度
+    const pct = Math.round(age / life * 100);
+
+    // 显示结果
+    const resultsEl = document.getElementById('results');
+    if (!silent) {
+      resultsEl.classList.remove('show');
+      void resultsEl.offsetWidth;
+    }
+    resultsEl.classList.add('show');
+
+    // 大数字动画
+    if (!silent) {
+      animateCount(document.getElementById('rDays'), days, 1200);
+      animateCount(document.getElementById('rHours'), hours, 1400);
+      animateCount(document.getElementById('rWeeks'), weeks, 1100);
+      animateCount(document.getElementById('rMonths'), months, 1000);
+    } else {
+      document.getElementById('rDays').textContent = fmt(days);
+      document.getElementById('rHours').textContent = fmt(hours);
+      document.getElementById('rWeeks').textContent = fmt(weeks);
+      document.getElementById('rMonths').textContent = fmt(months);
+    }
+
+    // 进度条
+    setTimeout(() => {
+      document.getElementById('progressFill').style.width = pct + '%';
+    }, silent ? 0 : 100);
+    document.getElementById('pctText').textContent = pct + '%';
+    document.getElementById('progressDesc').innerHTML =
+      `你已经走过了人生的 <strong>${pct}%</strong>，还有 <strong>${remaining} 年</strong>（约 <strong>${fmt(days)} 天</strong>）的时光等待你去书写。`;
+
+    // 时间维度
+    document.getElementById('vSleep').textContent = fmt(Math.round(days * 8)) + ' 小时';
+    document.getElementById('vAwake').textContent = fmt(Math.round(days * 16)) + ' 小时';
+    document.getElementById('vGolden').textContent = fmt(Math.round(days * 6)) + ' 小时';
+    document.getElementById('vSpring').textContent = remaining + ' 个春天';
+    document.getElementById('vNewYear').textContent = remaining + ' 次跨年';
+    document.getElementById('vMoon').textContent = remaining + ' 次中秋';
+
+    // 像素生命格
+    buildPixels(age, life);
+
+    // 警醒语
+    const quotes = [
+      `你还有 <em>${remaining} 年</em>，折合 <em>${fmt(days)} 天</em>。\n听起来很多？但每天清晨醒来，都有一天被划去。\n不是时间不够用，是你还没有认真地活。`,
+      `<em>${fmt(days)} 天</em>，听起来漫长，\n但其中你要睡去 <em>${fmt(Math.round(days*8))} 小时</em>，\n吃饭、发呆、刷手机……真正属于你自己的时间，\n比你想象的，少得多。`,
+      `生命是一场倒计时。\n你现在 <em>${age} 岁</em>，已走过 <em>${pct}%</em>。\n你不需要做伟大的事，\n只需要，不辜负这剩余的 <em>${fmt(days)} 天</em>。`,
+    ];
+    document.getElementById('quoteText').innerHTML = quotes[age % quotes.length].replace(/\n/g, '<br>');
+
+    // 滚动到结果
+    if (!silent) {
+      setTimeout(() => {
+        resultsEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 200);
+    }
+  }
+
+  function buildPixels(age, life) {
+    const grid = document.getElementById('pixelsGrid');
+    grid.innerHTML = '';
+    document.getElementById('pixelsDesc').textContent =
+      `已过 ${age} 年 · 剩余 ${life - age} 年 · 共 ${life} 格`;
+
+    for (let i = 0; i < life; i++) {
+      const p = document.createElement('div');
+      p.className = 'pixel';
+      if (i < age - 1) p.classList.add('used');
+      else if (i === age - 1) p.classList.add('current');
+      else p.classList.add('left');
+      grid.appendChild(p);
+    }
+  }
+
+  function recalc() {
+    document.getElementById('results').classList.remove('show');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function copyResult() {
+    const age = currentAge, life = currentLife;
+    const remaining = life - age;
+    const days = remaining * 365;
+    const weeks = Math.floor(days / 7);
+    const months = remaining * 12;
+    const pct = Math.round(age / life * 100);
+
+    const text = `【人生剩余时间计算器】
+━━━━━━━━━━━━
+我今年 ${age} 岁，预期寿命 ${life} 岁
+生命已走过 ${pct}%
+
+📅 剩余天数：${days.toLocaleString()} 天
+📆 剩余周数：${weeks.toLocaleString()} 周
+🗓 剩余月数：${months.toLocaleString()} 个月
+⏰ 剩余小时：${(days*24).toLocaleString()} 小时
+
+🌸 剩余 ${remaining} 个春天
+🎄 剩余 ${remaining} 次跨年夜
+
+时间在流逝，珍惜每一天。
+━━━━━━━━━━━━`;
+
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(text).then(showToast);
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast();
+    }
+  }
+
+  function showToast() {
+    const t = document.getElementById('toast');
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2500);
+  }
+</script>
+</body>
+</html>
